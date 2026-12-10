@@ -1,11 +1,18 @@
 "use client";
 
 import { VisualEditing } from "next-sanity/visual-editing";
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 
 export default function DraftModeContent() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Sanity's default handler refreshes on manual requests only.
+  const refreshPreview = useCallback(() => {
+    router.refresh();
+    return new Promise((resolve) => setTimeout(resolve, 1000));
+  }, [router]);
 
   // Synchronous check — available immediately on first render so <VisualEditing />
   // mounts before the Studio channel times out. useIsPresentationTool() is async
@@ -51,11 +58,10 @@ export default function DraftModeContent() {
     };
   }, [inIframe]);
 
-  // Inside Sanity Presentation Tool iframe — overlays only, plus a banner if
-  // the preview tab exited and disconnected draft mode.
+  // The Presentation Tool sends refresh events when the open document changes.
   if (inIframe) return (
     <>
-      <VisualEditing />
+      <VisualEditing refresh={refreshPreview} />
       {disconnected && (
         <div style={{
           position: "fixed",
